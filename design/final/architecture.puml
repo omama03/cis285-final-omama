@@ -1,0 +1,31 @@
+@startuml
+title Spliit architecture (after the monthly-budget feature)
+
+left to right direction
+
+actor Visitor as visitor
+
+package "Browser" {
+  component "Client components\n(src/app/groups/*/**/page*.client.tsx,\nsrc/components/*)" as ui
+  component "tRPC client hooks\n(useQuery / useMutation)\nvia src/trpc/react.ts" as trpcClient
+}
+
+package "Server (Next.js app)" {
+  component "Pages & server rendering\n(src/app/app/page.tsx, groups pages)" as pages
+  component "tRPC API\n(src/trpc/routers/groups/*\n- create.procedure.ts\n- update.procedure.ts\n- stats/overview.procedure.ts\n- set-budget.procedure.ts [F3])" as trpc
+  component "Data layer\n(src/lib/api.ts: createGroup,\ncreateExpense, updateGroup,\ngetGroupExpenses, setGroupBudget [F3])\n+ pure helpers (src/lib/totals.ts,\nsrc/lib/budget.ts [F3])" as lib
+  component "Prisma ORM\n(src/lib/prisma.ts,\ngenerated client in src/generated/prisma)" as prisma
+  component "PostgreSQL database" as db
+}
+
+visitor --> pages
+pages --> ui : interactive parts are\n'use client' components
+ui --> trpcClient : reads/writes data
+trpcClient --> trpc : typed HTTP POST\ninputs checked with zod
+trpc --> lib : procedures are thin,\nkeep the real work
+lib --> prisma : prisma.group.update(...),\nprisma.expense.findMany(...)
+prisma --> db : SQL
+
+ui --> ui : messages/en-US.json keys\nare rendered as text
+trpc ..> lib : validates input first\n(zod schemas in src/lib/schemas.ts)
+@enduml
