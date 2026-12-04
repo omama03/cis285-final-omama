@@ -3,6 +3,7 @@ import {
   getGroup,
   getGroupExpenses,
 } from '@/lib/api'
+import { computeBudgetStatus, getSpendingInMonth } from '@/lib/budget'
 import { getMonthlyCategorySpending } from '@/lib/monthly-spending'
 import {
   filterExpensesByDateRange,
@@ -24,7 +25,8 @@ import { z } from 'zod'
  * changing the date range) costs one request instead of one per card.
  *
  * Recurring stats are range-independent (they reflect the currently active
- * subscriptions) and come from a separate query.
+ * subscriptions) and come from a separate query. The monthly budget is also
+ * range-independent: it always compares this calendar month against the cap.
  */
 export const getStatsOverviewProcedure = baseProcedure
   .input(
@@ -48,7 +50,15 @@ export const getStatsOverviewProcedure = baseProcedure
     const expenses = filterExpensesByDateRange(allExpenses, from, to)
     const participants = group?.participants ?? []
 
+    // The budget is about the current calendar month, no matter which date
+    // range the user picked for the other cards, so it is derived from the
+    // unfiltered expense list.
+    const currentMonthSpending = getSpendingInMonth(allExpenses)
+
     return {
+      monthlyBudget: group?.monthlyBudget ?? null,
+      currentMonthSpending,
+      budgetStatus: computeBudgetStatus(group?.monthlyBudget ?? null, currentMonthSpending),
       totalGroupSpendings: getTotalGroupSpending(expenses),
       totalParticipantSpendings:
         participantId !== undefined
