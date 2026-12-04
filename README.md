@@ -1,3 +1,26 @@
+# CIS 285 Final Project — Monthly budget for a group
+
+Omama Abedaljawad (omama@umich.edu)
+
+**Feature F3: monthly budget.** A group can set a spending cap for the current
+month. The stats page shows a "Monthly budget" card with how much has been
+spent this month, how much is left, and a red highlight once the group goes
+over the cap. Members set or clear the budget with an "Edit budget" dialog on
+that card.
+
+- Plan: [docs/final/feature-plan.md](docs/final/feature-plan.md), with the
+  PlantUML diagrams under [design/final](design/final).
+- Implementation: merged from the `feature/omama-final` branch through a
+  GitHub pull request.
+- How to try: run `npm run seed:demo` (the Codespace setup runs it
+  automatically), open the group `/groups/final-demo` (Omama, Sara and Nadia),
+  and open its **Stats** tab — the demo group starts with a $400.00 budget and
+  $173.45 spent this month. Use "Edit budget" to change or clear the cap.
+- App and starter built on [Spliit](https://github.com/spliit-app/spliit) by
+  Sebastien Castiel and contributors (MIT License).
+
+---
+
 # CIS 285 Final Project Starter (Spliit)
 
 This repository is the **starter template** for the CIS 285 Software Engineering Tools final project at the University of Michigan–Dearborn. It contains [Spliit](https://github.com/spliit-app/spliit) (MIT License, by Sebastien Castiel and contributors), copied from upstream commit [`f293974`](https://github.com/spliit-app/spliit/commit/f293974bb3f0da063c1ced76a4abeb48eddee1e3) (Nov 12, 2026), plus a dev container set up for GitHub Codespaces.

@@ -150,8 +150,11 @@ existing group keeps working exactly as before and no data is backfilled.
 
 **UI.** The stats page (`stats/page.client.tsx`) already reads the active
 participant with `useActiveUser` and renders a row of cards. The budget card
-slots into that row: no budget → nothing shown; with budget → spent/remaining
-bar; "Edit budget" opens the same dialog style used elsewhere in the app.
+slots into that row: no budget → the card shows a short "no budget" line with
+the same "Edit budget" button (that dialog is the entry point that makes FR1
+possible on a group that has never had a budget); with budget →
+spent/remaining bar. The dialog uses the same shadcn/ui dialog style the rest
+of the app uses.
 
 **Sequence diagram.**See `design/final/sequence.puml`: open stats → `overview`
 query → compute budget status → set budget mutation (`setBudget` →
@@ -160,7 +163,19 @@ refetched → card re-renders.
 
 ## 5. Test results
 
+Commands run on the feature branch before merging: `npm test`,
+`npm run check-types`, `npm run lint`.
+
+Full suite: `npm test` — 44 test suites, 524 tests, all passing. Jest runs in
+two timezone projects (Los Angeles and Auckland, set up by the starter so
+date math is timezone-independent), so every test executes twice.
+
 | Requirement | Test | Result |
 |---|---|---|
-| FR1 set budget | `budget.test.ts` — status for a $400 cap, spending below it | filled in after tests run |
+| FR1 set a budget | `budget.test.ts` — “shows remaining budget while under the cap” ($400 cap, $250.50 spent → remaining $149.50); “returns null when the group has no budget”. UI: the demo seed sets `monthlyBudget = 40000` on `final-demo` and the card renders from `budgetStatus` | pass |
+| FR2 reject invalid budgets | zod input on `setBudget` — `budget` must be `.int().min(0).max(999_999_999).nullable()`; anything else is rejected before data-layer code runs (check-types also passes against the exact mutation input type) | pass |
+| FR3 show this month against the cap | same two status tests above plus “flags over-budget months and keeps remaining as a negative number” (over → `isOver` true, remaining −3000); UI renders the red over-budget state from that flag | pass |
+| FR4 ignore reimbursements and other months | `budget.test.ts` — “skips reimbursements”, “sums only expenses dated in the given month”, “returns 0 when there are no expenses this month”; `currentMonthSpending` is computed from unfiltered group expenses, so the stats date range cannot change it | pass |
+| NFR1 follow existing patterns | budget math in a pure `src/lib/budget.ts`; data access via `src/lib/api.ts`; procedure under `src/trpc/routers/groups/`; strings in `messages/en-US.json`; card built on the shadcn/ui components the stats page already uses | done |
+| NFR2 testable without the UI | 7 Jest tests in `budget.test.ts` (14 executions across the two timezone projects), no database needed | pass |
 
