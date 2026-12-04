@@ -1,6 +1,9 @@
 // Seeds the demo group for the CIS 285 final project. Running this again
 // recreates the group from scratch, so the stats page always has a few
 // expenses dated in the current month and the budget card shows real numbers.
+// tsx does not read .env by itself — `next dev` and the prisma CLI do — so the
+// script loads it explicitly, or the Postgres connection string comes out empty.
+import 'dotenv/config'
 import { randomId } from '@/lib/random'
 import { prisma } from '@/lib/prisma'
 import { Prisma } from '@/generated/prisma/client'
