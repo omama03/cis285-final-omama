@@ -1,6 +1,7 @@
 'use client'
 
 import { useCurrentGroup } from '@/app/groups/[groupId]/current-group-context'
+import { BudgetCard } from '@/app/groups/[groupId]/stats/budget-card'
 import { CategoryBreakdown } from '@/app/groups/[groupId]/stats/category-breakdown'
 import { MonthlySpending } from '@/app/groups/[groupId]/stats/monthly-spending'
 import { ParticipantSpendingStats } from '@/app/groups/[groupId]/stats/participant-spending'
@@ -70,6 +71,12 @@ export function TotalsPageClient() {
           />
         </CardContent>
       </Card>
+      <BudgetCard
+        groupId={groupId}
+        participantId={participantId}
+        budgetStatus={data?.budgetStatus}
+        currency={currency}
+      />
       <SpendingOverTime
         groupId={groupId}
         months={data?.months}
