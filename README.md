@@ -11,7 +11,7 @@ that card.
 - Plan: [docs/final/feature-plan.md](docs/final/feature-plan.md), with the
   PlantUML diagrams under [design/final](design/final).
 - Implementation: merged from the `feature/omama-final` branch through a
-  GitHub pull request.
+  GitHub pull request ([pull requests list](https://github.com/omama03/cis285-final-omama/pulls?q=is%3Apr+is%3Amerged)).
 - How to try: run `npm run seed:demo` (the Codespace setup runs it
   automatically), open the group `/groups/final-demo` (Omama, Sara and Nadia),
   and open its **Stats** tab — the demo group starts with a $400.00 budget and
