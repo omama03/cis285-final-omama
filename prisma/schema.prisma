@@ -24,6 +24,9 @@ model Group {
   activities   Activity[]
   createdAt    DateTime      @default(now())
   deleteAt     DateTime?
+  // Spending cap for one calendar month, in cents (like Expense.amount).
+  // Null when the group has no budget.
+  monthlyBudget Int?
 }
 
 model Participant {
