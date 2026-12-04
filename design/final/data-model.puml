@@ -1,0 +1,122 @@
+@startuml
+title Spliit data model (Group.monthlyBudget is the F3 addition)
+
+hide circle
+hide empty members
+skinparam linetype ortho
+
+entity Group {
+  * id : String <<PK>>
+  --
+  * name : String
+  information : String? <<Text>>
+  currency : String = "$"
+  currencyCode : String?
+  createdAt : DateTime
+  deleteAt : DateTime?
+  monthlyBudget : Int? <<F3: new - monthly spending cap in cents, null = no budget>>
+}
+
+entity Participant {
+  * id : String <<PK>>
+  --
+  * name : String
+  * groupId : String <<FK -> Group>>
+}
+
+entity Expense {
+  * id : String <<PK>>
+  --
+  * title : String
+  expenseDate : Date
+  amount : Int <<cents>>
+  originalAmount : Int?
+  originalCurrency : String?
+  conversionRate : Decimal?
+  categoryId : Int = 0 <<FK -> Category>>
+  paidById : String <<FK -> Participant>>
+  groupId : String <<FK -> Group>>
+  isReimbursement : Boolean = false
+  splitMode : SplitMode = EVENLY
+  recurrenceRule : RecurrenceRule? = NONE
+  createdAt : DateTime
+  notes : String?
+}
+
+entity ExpensePaidFor {
+  * expenseId : String <<FK, part of PK>>
+  * participantId : String <<FK, part of PK>>
+  --
+  shares : Int = 1
+}
+
+entity Category {
+  * id : Int <<PK, autoincrement>>
+  --
+  * grouping : String
+  * name : String
+}
+
+entity ExpenseDocument {
+  * id : String <<PK>>
+  --
+  url : String
+  width : Int
+  height : Int
+  expenseId : String? <<FK -> Expense, nullable>>
+}
+
+entity RecurringExpenseLink {
+  * id : String <<PK>>
+  --
+  groupId : String
+  currentFrameExpenseId : String <<FK -> Expense, unique>>
+  nextExpenseCreatedAt : DateTime?
+  nextExpenseDate : DateTime
+  anchorDay : Int?
+}
+
+entity Activity {
+  * id : String <<PK>>
+  --
+  time : DateTime
+  activityType : ActivityType
+  participantId : String?
+  expenseId : String?
+  groupId : String <<FK -> Group>>
+}
+
+enum SplitMode {
+  EVENLY
+  BY_SHARES
+  BY_PERCENTAGE
+  BY_AMOUNT
+}
+
+enum RecurrenceRule {
+  NONE
+  DAILY
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+enum ActivityType {
+  UPDATE_GROUP
+  CREATE_EXPENSE
+  UPDATE_EXPENSE
+  DELETE_EXPENSE
+  SCHEDULE_GROUP_DELETION
+  RESTORE_GROUP
+}
+
+Group "1" -- "0..*" Participant
+Group "1" -- "0..*" Expense
+Group "1" -- "0..*" Activity
+Participant "1" -- "0..*" Expense : paidBy
+Expense "1" -- "0..*" ExpensePaidFor
+Participant "1" -- "0..*" ExpensePaidFor
+Category "0..1" -- "0..*" Expense
+Expense "0..1" -- "0..*" ExpenseDocument
+Expense "1" -- "0..1" RecurringExpenseLink : current frame expense
+@enduml

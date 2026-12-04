@@ -396,6 +396,23 @@ export async function updateGroup(
   })
 }
 
+// Sets (or clears) the group's monthly spending cap, in cents.
+export async function setGroupBudget(
+  groupId: string,
+  budget: number | null,
+  participantId?: string,
+) {
+  const existingGroup = await getGroup(groupId)
+  if (!existingGroup) throw new Error('Invalid group ID')
+
+  await logActivity(groupId, ActivityType.UPDATE_GROUP, { participantId })
+
+  return prisma.group.update({
+    where: { id: groupId },
+    data: { monthlyBudget: budget },
+  })
+}
+
 export async function getGroup(groupId: string) {
   return prisma.group.findUnique({
     where: { id: groupId },

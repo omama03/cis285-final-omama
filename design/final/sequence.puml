@@ -1,0 +1,46 @@
+@startuml
+title Sequence: a group member sets a monthly budget and sees the result
+
+hide footbox
+
+actor "Group member\n(browser)" as member
+participant "Stats page\npage.client.tsx" as ui
+participant "tRPC\nset-budget.procedure.ts\n+ stats/overview.procedure.ts" as trpc
+participant "Data layer\nsrc/lib/api.ts\n+ src/lib/budget.ts" as lib
+participant "Prisma client\nsrc/lib/prisma.ts" as prisma
+database "PostgreSQL" as db
+
+== Opening the stats page ==
+member -> ui : open /groups/<groupId>/stats
+ui -> trpc : trpc.groups.stats.overview.useQuery(\n  groupId, participantId)
+trpc -> trpc : zod checks the input
+trpc -> prisma : find group and all its expenses
+prisma -> db : SELECT group, SELECT expense
+db --> prisma : rows
+prisma --> trpc : group (with new monthlyBudget),\nallExpenses
+trpc -> lib : computeBudgetStatus(monthlyBudget,\ncurrentMonthSpending (this month only))
+lib --> trpc : { budget, spent, remaining, percent, isOver }
+trpc --> ui : overview incl. monthlyBudget,\ncurrentMonthSpending, budgetStatus
+ui -> ui : render the "Monthly budget" card
+
+== Setting the budget ==
+member -> ui : "Edit budget" -> e.g. $400
+ui -> trpc : trpc.groups.setBudget.mutate(\n  groupId, budget: 40000)
+trpc -> trpc : zod: budget is null or\ninteger >= 0, else 400 error
+trpc -> lib : setGroupBudget(groupId, 40000)
+lib -> prisma : group.update + logActivity(UPDATE_GROUP)
+prisma -> db : UPDATE group, INSERT activity
+db --> prisma : ok
+lib --> trpc : updated group
+trpc --> ui : group with monthlyBudget
+ui -> trpc : invalidate stats.overview
+ui -> trpc : trpc.groups.stats.overview.useQuery (refetch)
+trpc -> prisma : SELECT group + expenses
+prisma -> db : SELECT
+db --> prisma : rows
+prisma --> trpc : group, allExpenses
+trpc -> lib : computeBudgetStatus(...)
+lib --> trpc : status (40000 cents budget)
+trpc --> ui : overview
+ui -> ui : re-render budget card,\ne.g. "spent of 400", green when under
+@enduml

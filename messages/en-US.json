@@ -424,6 +424,19 @@
         "YEARLY": "{count, plural, one {# yearly expense} other {# yearly expenses}}"
       }
     },
+    "Budget": {
+      "title": "Monthly budget",
+      "description": "How much the group spent this calendar month compared to its budget.",
+      "spent": "{spent} of {budget} spent",
+      "remaining": "{amount} left this month",
+      "over": "{amount} over budget",
+      "noBudget": "No budget set for this group yet.",
+      "edit": "Edit budget",
+      "editTitle": "Edit monthly budget",
+      "editDescription": "How much the group can spend each month. Leave the field empty to remove the budget.",
+      "save": "Save",
+      "cancel": "Cancel"
+    },
     "MonthlySpending": {
       "title": "Monthly spending",
       "description": "Spending by month and category for the selected period.",
