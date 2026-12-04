@@ -84,6 +84,7 @@ entity Activity {
   participantId : String?
   expenseId : String?
   groupId : String <<FK -> Group>>
+  data : String? <<extra payload like expense titles>>
 }
 
 enum SplitMode {

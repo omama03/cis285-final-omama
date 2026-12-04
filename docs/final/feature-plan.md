@@ -43,6 +43,24 @@ How a group member adds an expense today, file by file:
 Everything the feature touches lives inside these same layers, which is what
 makes the pattern easy to copy.
 
+The whole system is drawn in `design/final/architecture.puml`, a component
+diagram of how a browser request reaches PostgreSQL: the browser runs the
+React client components, which call tRPC procedures in `src/trpc/routers/`;
+each procedure validates its input with zod and calls the data-layer
+functions in `src/lib/api.ts`, which use the shared Prisma client from
+`src/lib/prisma.ts` to talk to the `PostgreSQL 17` database. The F3 pieces —
+the `set-budget.procedure.ts` endpoint and the `budget.ts` helper — sit in
+the same server block next to the code they copy, which is why the diagram
+labels them.
+
+`design/final/data-model.puml` is the class view of `prisma/schema.prisma`:
+every model (Group, Participant, Expense, ExpensePaidFor, Category,
+ExpenseDocument, RecurringExpenseLink, Activity), every enum (SplitMode,
+RecurrenceRule, ActivityType) and the relationships between them, with the
+one F3 addition called out — the nullable `monthlyBudget` column on Group.
+Keeping the diagram complete matters because the budget feature reads the
+Group row it extends and writes the Activity rows the feed already renders.
+
 ## 2. What the feature changes
 
 **Database** — one nullable integer column on `Group`:
