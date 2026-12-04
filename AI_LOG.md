@@ -30,3 +30,32 @@ myself.
   expenses.
 - **Verification** — ran `npm test` (all budget tests pass in both timezone
   project runs), `npm run check-types`, and `npm run lint` before merging.
+
+## Key prompts
+
+The main prompts I used, in roughly the order I used them:
+
+1. *"Here is how an expense gets added in this app (page → tRPC → api.ts →
+   Prisma). Trace this same path and tell me exactly which files a 'monthly
+   budget per group' feature would touch, then draft the feature plan."* —
+   produced the request trace in `docs/final/feature-plan.md`.
+2. *"Add a nullable `monthlyBudget` integer column in cents on Group, with a
+   new migration; never edit an existing migration."* — produced the schema
+   field and the `ALTER TABLE` migration.
+3. *"Write a pure helper for the budget math and Jest tests for under
+   budget, over budget, no budget, reimbursements excluded and other months
+   excluded."* — produced `src/lib/budget.ts` and `budget.test.ts`.
+4. *"Add a zod-validated tRPC mutation to set or clear the budget, and add
+   the budget fields to the stats overview query. Follow the existing
+   procedure patterns."* — produced `set-budget.procedure.ts` and the
+   overview change.
+5. *"Build a budget card for the stats page with a progress bar and an Edit
+   budget dialog, only showing it when a budget exists, using the same
+   shadcn/ui components as the rest of the page."* — produced
+   `budget-card.tsx` and the `messages/en-US.json` strings.
+6. *"My seed script fails with P1010 because tsx does not read .env; make it
+   work."* — produced the `import 'dotenv/config'` fix.
+7. *"Check the plan, diagrams and README against the grading requirements
+   line by line."* — produced the list of fixes applied in this final pass.
+
+Every code file above was reviewed and tested by me before committing.
