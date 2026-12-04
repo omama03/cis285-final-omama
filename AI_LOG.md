@@ -59,3 +59,42 @@ The main prompts I used, in roughly the order I used them:
    line by line."* — produced the list of fixes applied in this final pass.
 
 Every code file above was reviewed and tested by me before committing.
+
+## Review of the plan by a second AI session
+
+I gave the finished feature plan (docs/final/feature-plan.md) to a second AI
+session in a fresh chat and asked it to grade it like a marker would and list
+concrete issues. Its main findings and what I did about them:
+
+- The plan's §2 said the budget card is only shown when a budget exists, while
+  §4 described the "no budget" state I actually shipped. Fixed: §2 now matches
+  the real behavior (card always rendered; the "no budget" state is the entry
+  point for the first budget).
+- It flagged a possible division-by-zero for a zero budget and missing tests
+  around it. Already covered: `budget.ts` guards `percentUsed` for budget = 0
+  and `budget.test.ts` has a dedicated "handles a zero budget" case.
+- It worried the mutation input had no `participantId`, so the activity row
+  would miss who changed the budget. The actual `set-budget.procedure.ts` takes
+  an optional `participantId` and forwards it to `logActivity`; the plan's §4
+  now says so.
+- It asked how the activity feed renders a budget change. `UPDATE_GROUP` shows
+  a generic "group settings modified" message in the feed with no data payload
+  needed — verified in `activity-item.tsx`.
+- It asked how other locales handle the new strings: `messages/en-US.json` is
+  deep-merged under every other locale in `src/i18n/request.ts`, so the 36
+  other translation files fall back to English for the new keys automatically.
+- Its most useful new point: "current month" runs on the server's UTC calendar
+  and the client's timezone is never sent, so near a month boundary the card
+  can reset a few hours before a viewer's local month does. I added this to
+  the plan as a known follow-up instead of fixing it (the server never knows
+  the viewer's timezone for sure; every group member would need to agree on
+  one timezone).
+- It also pointed out that FR2's zod rejection was only verified statically,
+  by reading the schema, not at runtime. I extracted the mutation's zod schema
+  into its own module (`set-budget.input.ts`) and added unit tests in
+  `set-budget.input.test.ts` that parse -500, 12.5, "400", an over-max value,
+  `undefined` and an empty group id to make sure the runtime check really
+  rejects them (and that 40000, 0 and null are accepted).
+
+Every change above was re-run through `npm test`, `npm run check-types` and
+`npm run lint` before committing.

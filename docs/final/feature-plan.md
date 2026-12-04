@@ -98,8 +98,11 @@ Group row it extends and writes the Activity rows the feed already renders.
 **UI**:
 
 - `src/app/groups/[groupId]/stats/` and `page.client.tsx`: a new budget card
-  next to the existing totals cards, shown only when the group has a budget,
-  with an "Edit budget" flow (dialog with amount input) for the active member.
+  next to the existing totals cards, rendered for every group once the
+  overview query has loaded: with a budget it shows the spent/remaining bar,
+  without one it shows a short "no budget" line — and that state carries the
+  same "Edit budget" flow (dialog with amount input), which is how a group
+  without a budget ever gets one.
 - `messages/en-US.json`: new `Stats.Budget.*` strings, so the card follows the
   same en-US translation setup as the rest of the page.
 
@@ -115,9 +118,10 @@ Group row it extends and writes the Activity rows the feed already renders.
   disappears.
 
 **FR2 — Reject invalid budgets.**
-- Given a client sends `budget: -500`, a non-integer, or another type, when the
-  `setBudget` mutation runs, then zod rejects it and nothing is written or
-  logged.
+- Given a client sends `budget: -500`, a non-integer, another type, `undefined`,
+  or a value over the 999,999,999 cents cap, when the `setBudget` mutation
+  runs, then zod rejects it and nothing is written or logged. A zero budget is
+  valid and means "spend nothing" (any spending marks the card over budget).
 
 **FR3 — Show this month against the cap.**
 - Given a group with `monthlyBudget = 40000` and, say, $250.50 of
@@ -152,6 +156,14 @@ Group row it extends and writes the Activity rows the feed already renders.
 - Budget history (only the latest value is stored; the activity feed already
   records when it was changed).
 
+**Known limitation — "month" is the server's UTC calendar.** The server never
+receives the viewer's timezone, so `getSpendingInMonth` keys expenses by their
+UTC date (the same rule the existing `getMonthlyCategorySpending` uses).
+Near a month boundary the card can reset to a new month a few hours before
+(or after) the viewer's local calendar does. Fixing it properly would mean the
+group agrees on one timezone or the client sends its offset with every request,
+so it is left as a follow-up rather than guessed at in this version.
+
 ## 4. Design details
 
 **Migration.** `20261202000000_add_group_monthly_budget`, a single
@@ -160,9 +172,15 @@ existing group keeps working exactly as before and no data is backfilled.
 
 **tRPC.** Two procedures carry the data:
 
-- `groups.setBudget` — `baseProcedure.input(z.object({ groupId: z.string().min(1),
-  budget: z.number().int().min(0).max(...).nullable() })).mutation(...)` calling
-  `setGroupBudget`.
+- `groups.setBudget` — `baseProcedure.input(setBudgetInput).mutation(...)` calling
+  `setGroupBudget`. The zod input (extracted into
+  `set-budget.input.ts` so it can be unit-tested on its own) accepts
+  `groupId` (min 1 char), `budget: z.number().int().min(0).max(999_999_999).nullable()`
+  and an optional `participantId` that is forwarded to the activity row so the
+  feed can attribute the change. The `.max(999_999_999)` cap keeps the cents
+  value inside Prisma's 32-bit integer range (that is $9,999,999.99); larger
+  amounts are rejected by the same validation, at both the client form and the
+  mutation.
 - `groups.stats.overview` (existing) — response gains `monthlyBudget`,
   `currentMonthSpending` and `budgetStatus` (output of `computeBudgetStatus`).
 
@@ -184,16 +202,16 @@ refetched → card re-renders.
 Commands run on the feature branch before merging: `npm test`,
 `npm run check-types`, `npm run lint`.
 
-Full suite: `npm test` — 44 test suites, 524 tests, all passing. Jest runs in
+Full suite: `npm test` — 46 test suites, 542 tests, all passing. Jest runs in
 two timezone projects (Los Angeles and Auckland, set up by the starter so
 date math is timezone-independent), so every test executes twice.
 
 | Requirement | Test | Result |
 |---|---|---|
 | FR1 set a budget | `budget.test.ts` — “shows remaining budget while under the cap” ($400 cap, $250.50 spent → remaining $149.50); “returns null when the group has no budget”. UI: the demo seed sets `monthlyBudget = 40000` on `final-demo` and the card renders from `budgetStatus` | pass |
-| FR2 reject invalid budgets | zod input on `setBudget` — `budget` must be `.int().min(0).max(999_999_999).nullable()`; anything else is rejected before data-layer code runs (check-types also passes against the exact mutation input type) | pass |
+| FR2 reject invalid budgets | runtime zod tests in `set-budget.input.test.ts` — the mutation's own input schema parses -500, 12.5, an over-cap value, `"400"`, `NaN` and a missing budget and each throws; 40000, 0 (`participantId` included) and null are accepted the same way. Nothing reaches the data layer on a rejection | pass |
 | FR3 show this month against the cap | same two status tests above plus “flags over-budget months and keeps remaining as a negative number” (over → `isOver` true, remaining −3000); UI renders the red over-budget state from that flag | pass |
 | FR4 ignore reimbursements and other months | `budget.test.ts` — “skips reimbursements”, “sums only expenses dated in the given month”, “returns 0 when there are no expenses this month”; `currentMonthSpending` is computed from unfiltered group expenses, so the stats date range cannot change it | pass |
-| NFR1 follow existing patterns | budget math in a pure `src/lib/budget.ts`; data access via `src/lib/api.ts`; procedure under `src/trpc/routers/groups/`; strings in `messages/en-US.json`; card built on the shadcn/ui components the stats page already uses | done |
-| NFR2 testable without the UI | 7 Jest tests in `budget.test.ts` (14 executions across the two timezone projects), no database needed | pass |
+| NFR1 follow existing patterns | budget math in a pure `src/lib/budget.ts`; data access via `src/lib/api.ts`; procedure under `src/trpc/routers/groups/` with its zod input in `set-budget.input.ts`; strings in `messages/en-US.json`; card built on the shadcn/ui components the stats page already uses | done |
+| NFR2 testable without the UI | 7 Jest tests in `budget.test.ts` plus 9 runtime zod tests in `set-budget.input.test.ts` — 16 tests total (32 executions across the two timezone projects), no database needed | pass |
 
